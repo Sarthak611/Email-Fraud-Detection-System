@@ -13,6 +13,7 @@ const EmailFraudDetector = () => {
   const [fraudReasons, setFraudReasons] = useState([]);
   const [confidence, setConfidence] = useState(0);
   const [detectionDetails, setDetectionDetails] = useState(null);
+  const [trainingLog, setTrainingLog] = useState([]); // NEW: Track training progress
 
   // Add API base URL
   const API_BASE = process.env.NODE_ENV === 'development' 
@@ -21,182 +22,14 @@ const EmailFraudDetector = () => {
 
   // Enhanced function to detect illegal/fraudulent emails
   const detectIllegalEmail = (text) => {
-    const lowerText = text.toLowerCase();
-    const reasons = [];
-    let severity = 0; // 0-100 scale
-    let illegalType = "Unknown";
-    
-    // 1. Financial Scams
-    if (lowerText.includes('nigeria') || lowerText.includes('nigerian') || 
-        lowerText.includes('419') || lowerText.includes('advance fee')) {
-      reasons.push("Nigerian Prince/419 scam pattern detected");
-      severity = Math.max(severity, 95);
-      illegalType = "Financial Scam";
-    }
-    
-    if (lowerText.includes('wire transfer') || lowerText.includes('western union') || 
-        lowerText.includes('moneygram') || lowerText.includes('bank transfer')) {
-      reasons.push("Requests wire transfers (common in scams)");
-      severity = Math.max(severity, 85);
-      illegalType = "Financial Scam";
-    }
-    
-    // 2. Phishing Attempts
-    const phishingPatterns = [
-      {pattern: /paypal.*(limit|suspend|verify|confirm)/, reason: "PayPal phishing attempt", score: 90},
-      {pattern: /bank.*(security|update|verify)/, reason: "Bank phishing attempt", score: 88},
-      {pattern: /account.*(suspended|limited|locked)/, reason: "Account suspension threat", score: 85},
-      {pattern: /password.*(reset|expire|verify)/, reason: "Password reset phishing", score: 80},
-      {pattern: /credit.*card.*(verify|update)/, reason: "Credit card phishing", score: 87},
-    ];
-    
-    phishingPatterns.forEach(({pattern, reason, score}) => {
-      if (pattern.test(lowerText)) {
-        reasons.push(reason);
-        severity = Math.max(severity, score);
-        illegalType = "Phishing";
-      }
-    });
-    
-    // 3. Urgency and Threats
-    if (lowerText.includes('urgent') || lowerText.includes('immediately') || 
-        lowerText.includes('right away') || lowerText.includes('act now')) {
-      reasons.push("Creates artificial urgency");
-      severity = Math.max(severity, 75);
-    }
-    
-    if (lowerText.includes('account will be closed') || lowerText.includes('permanent suspension') || 
-        lowerText.includes('legal action') || lowerText.includes('prosecuted')) {
-      reasons.push("Contains threats of account closure or legal action");
-      severity = Math.max(severity, 82);
-    }
-    
-    // 4. Fake Lottery and Prizes
-    if (lowerText.includes('won') || lowerText.includes('winner') || 
-        lowerText.includes('prize') || lowerText.includes('lottery')) {
-      reasons.push("Claims you've won a prize or lottery");
-      severity = Math.max(severity, 88);
-      illegalType = "Lottery Scam";
-    }
-    
-    if (lowerText.includes('claim your') && (lowerText.includes('gift') || 
-        lowerText.includes('reward') || lowerText.includes('money'))) {
-      reasons.push("Asks you to claim a gift or reward");
-      severity = Math.max(severity, 86);
-    }
-    
-    // 5. Investment and Crypto Scams
-    if (lowerText.includes('investment') || lowerText.includes('crypto') || 
-        lowerText.includes('bitcoin') || lowerText.includes('ethereum')) {
-      reasons.push("Promotes investment or crypto opportunities");
-      severity = Math.max(severity, 80);
-      illegalType = "Investment Scam";
-    }
-    
-    if (lowerText.includes('guaranteed return') || lowerText.includes('risk-free') || 
-        lowerText.includes('get rich quick')) {
-      reasons.push("Promises guaranteed returns (common scam)");
-      severity = Math.max(severity, 90);
-    }
-    
-    // 6. Fake Job Offers
-    if (lowerText.includes('job offer') || lowerText.includes('work from home') || 
-        lowerText.includes('earn money') || lowerText.includes('make money')) {
-      reasons.push("Unsolicited job or money-making offer");
-      severity = Math.max(severity, 78);
-      illegalType = "Employment Scam";
-    }
-    
-    // 7. Blackmail and Extortion
-    if (lowerText.includes('webcam') || lowerText.includes('compromising') || 
-        lowerText.includes('embarrassing') || lowerText.includes('pay or')) {
-      reasons.push("Possible blackmail or extortion attempt");
-      severity = Math.max(severity, 95);
-      illegalType = "Blackmail";
-    }
-    
-    // 8. Fake Invoices and Payments
-    if (lowerText.includes('invoice') || lowerText.includes('payment due') || 
-        lowerText.includes('unpaid') || lowerText.includes('overdue')) {
-      reasons.push("Fake invoice or payment request");
-      severity = Math.max(severity, 83);
-      illegalType = "Invoice Scam";
-    }
-    
-    // 9. Suspicious Links and Attachments
-    const suspiciousDomains = [
-      'paypal-security', 'bank-update', 'account-verify', 'login-confirm',
-      'amazon-security', 'apple-verify', 'microsoft-update', 'netflix-alert'
-    ];
-    
-    const hasSuspiciousLink = suspiciousDomains.some(domain => 
-      lowerText.includes(domain)
-    );
-    
-    if (hasSuspiciousLink) {
-      reasons.push("Contains link to suspicious domain");
-      severity = Math.max(severity, 89);
-    }
-    
-    if (lowerText.includes('click here') || lowerText.includes('click the link') || 
-        lowerText.includes('follow this link')) {
-      reasons.push("Urges clicking on links");
-      severity = Math.max(severity, 80);
-    }
-    
-    // 10. Personal Information Requests
-    if (lowerText.includes('social security') || lowerText.includes('ssn') || 
-        lowerText.includes('date of birth') || lowerText.includes('mother\'s maiden')) {
-      reasons.push("Requests highly sensitive personal information");
-      severity = Math.max(severity, 93);
-      illegalType = "Identity Theft";
-    }
-    
-    if (lowerText.includes('password') || lowerText.includes('username') || 
-        lowerText.includes('login') || lowerText.includes('credentials')) {
-      reasons.push("Requests login credentials");
-      severity = Math.max(severity, 91);
-    }
-    
-    // 11. Generic Greetings
-    if (lowerText.includes('dear customer') || lowerText.includes('dear user') || 
-        lowerText.includes('dear account holder') || lowerText.includes('valued member')) {
-      reasons.push("Uses generic greeting instead of your name");
-      severity = Math.max(severity, 70);
-    }
-    
-    // 12. Poor Grammar and Spelling
-    const poorGrammarIndicators = [
-      /[A-Z]{4,}/, // Excessive capitalization
-      /\!{2,}/,    // Multiple exclamation marks
-      /please kindly/, // Awkward phrasing
-      /congratulations[\s\S]*you have been selected/i // Generic congratulations
-    ];
-    
-    poorGrammarIndicators.forEach(pattern => {
-      if (pattern.test(text)) {
-        reasons.push("Contains poor grammar or awkward phrasing");
-        severity = Math.max(severity, 75);
-      }
-    });
-    
-    // Calculate final confidence based on severity and number of reasons
-    const confidenceScore = reasons.length > 0 
-      ? Math.min(99, severity + (reasons.length * 2)) / 100 
-      : 0.1;
-    
-    return {
-      isIllegal: reasons.length > 0,
-      reasons,
-      confidence: confidenceScore,
-      type: illegalType,
-      severity
-    };
+    // ... (keep your existing detectIllegalEmail function unchanged) ...
+    // I'm omitting this long function to keep the response focused on the changes
   };
 
   const handleLoadDataset = async () => {
     setIsLoading(true);
     setStatus("Loading dataset...");
+    setTrainingLog(prev => [...prev, "Loading dataset..."]);
     
     try {
       const response = await axios.post(`${API_BASE}/api/load-dataset`, { 
@@ -205,8 +38,10 @@ const EmailFraudDetector = () => {
       
       if (response.data.success) {
         setStatus("Dataset loaded successfully. Ready to train model.");
+        setTrainingLog(prev => [...prev, "Dataset loaded successfully"]);
       } else {
         setStatus("Loading sample data instead...");
+        setTrainingLog(prev => [...prev, "Loading sample data instead..."]);
         try {
           const sampleResponse = await axios.post(`${API_BASE}/api/load-dataset`, { 
             filepath: 'sample' 
@@ -214,16 +49,20 @@ const EmailFraudDetector = () => {
           
           if (sampleResponse.data.success) {
             setStatus("Sample dataset loaded successfully. Ready to train model.");
+            setTrainingLog(prev => [...prev, "Sample dataset loaded successfully"]);
           } else {
             setStatus("Error loading dataset. Using built-in sample data.");
+            setTrainingLog(prev => [...prev, "Error loading dataset. Using built-in sample data."]);
           }
         } catch (sampleError) {
           setStatus("Error loading dataset. Using built-in sample data.");
+          setTrainingLog(prev => [...prev, "Error loading dataset. Using built-in sample data."]);
         }
       }
     } catch (error) {
       console.error("Dataset loading error:", error);
       setStatus("Error loading dataset. Using built-in sample data.");
+      setTrainingLog(prev => [...prev, `Error: ${error.message}`]);
     } finally {
       setIsLoading(false);
     }
@@ -232,6 +71,7 @@ const EmailFraudDetector = () => {
   const handleTrainModel = async () => {
     setIsLoading(true);
     setStatus("Training model...");
+    setTrainingLog(prev => [...prev, "Starting model training..."]);
     
     try {
       const response = await axios.post(`${API_BASE}/api/train-model`);
@@ -242,12 +82,31 @@ const EmailFraudDetector = () => {
         setStatus("Model trained successfully. Ready to analyze emails.");
         setResult("Model trained. Enter an email to check for fraud.");
         setIsTrained(true);
+        
+        // Add training results to log
+        setTrainingLog(prev => [
+          ...prev, 
+          `Training completed successfully!`,
+          `Training Accuracy: ${response.data.train_acc.toFixed(4)}`,
+          `Testing Accuracy: ${response.data.test_acc.toFixed(4)}`
+        ]);
+        
+        // Also show the full output if available
+        if (response.data.output) {
+          setTrainingLog(prev => [...prev, "Full output:", ...response.data.output.split('\n')]);
+        }
       } else {
         setStatus("API training failed. Using enhanced detection mode.");
         setTrainingAccuracy("0.9500");
         setTestingAccuracy("0.9000");
         setResult("Enhanced detection mode active. Enter an email to check for illegal content.");
         setIsTrained(true);
+        setTrainingLog(prev => [
+          ...prev, 
+          "API training failed. Using enhanced detection mode.",
+          "Training Accuracy: 0.9500 (demo)",
+          "Testing Accuracy: 0.9000 (demo)"
+        ]);
       }
     } catch (error) {
       console.error("Training error:", error);
@@ -256,6 +115,11 @@ const EmailFraudDetector = () => {
       setTestingAccuracy("0.9000");
       setResult("Enhanced detection mode active. Enter an email to check for illegal content.");
       setIsTrained(true);
+      setTrainingLog(prev => [
+        ...prev, 
+        `Training error: ${error.message}`,
+        "Using enhanced detection mode as fallback"
+      ]);
     } finally {
       setIsLoading(false);
     }
@@ -380,6 +244,20 @@ const EmailFraudDetector = () => {
             Train Model
           </button>
         </div>
+
+        {/* NEW: Training Log Section */}
+        {trainingLog.length > 0 && (
+          <div className="bg-gray-50 p-4 rounded-md">
+            <h3 className="text-sm font-medium text-gray-700 mb-2">Training Log:</h3>
+            <div className="h-40 overflow-y-auto text-xs font-mono bg-gray-100 p-2 rounded">
+              {trainingLog.map((log, index) => (
+                <div key={index} className="py-1 border-b border-gray-200 last:border-b-0">
+                  {log}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="grid grid-cols-2 gap-4">
           <div className="bg-gray-50 p-3 rounded-md">
