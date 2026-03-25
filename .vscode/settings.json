@@ -1,0 +1,8 @@
+{
+    "python-envs.defaultEnvManager": "ms-python.python:system",
+    "python.defaultInterpreterPath": "C:\\Users\\sarth\\AppData\\Local\\Programs\\Python\\Python313\\python.exe",
+    "python.analysis.extraPaths": [
+        "C:\\Users\\sarth\\AppData\\Local\\Programs\\Python\\Python313\\Lib\\site-packages"
+    ],
+    "python.languageServer": "Pylance"
+}

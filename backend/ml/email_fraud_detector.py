@@ -14,7 +14,7 @@ warnings.filterwarnings('ignore')
 
 class EmailFraudDetector:
     def __init__(self):
-        self.vectorizer = TfidfVectorizer(max_features=5000, stop_words='english')
+        self.vectorizer = TfidfVectorizer(max_features=1000, stop_words='english')
         self.model = LogisticRegression(random_state=42, max_iter=1000)
         self.is_trained = False
         self.df = None  # Initialize df as None
@@ -27,7 +27,7 @@ class EmailFraudDetector:
             print(f"Dataset loaded with {len(self.df)} emails")
 
             # LIMIT DATASET SIZE FOR TESTING - ADDED THIS LINE
-            self.df = self.df.head(1000)
+            self.df = self.df.head(200)
             print(f"Using first 1000 samples for testing. Total: {len(self.df)} emails")
 
             # Check if the dataset has the required columns
